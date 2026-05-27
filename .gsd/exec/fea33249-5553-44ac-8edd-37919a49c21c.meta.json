@@ -1,0 +1,18 @@
+{
+  "id": "fea33249-5553-44ac-8edd-37919a49c21c",
+  "runtime": "bash",
+  "purpose": "Summarize Kotlin package import dependencies and source tree counts for architecture mapping",
+  "script_chars": 947,
+  "started_at": "2026-05-27T15:33:19.212Z",
+  "finished_at": "2026-05-27T15:33:19.240Z",
+  "exit_code": 0,
+  "signal": null,
+  "timed_out": false,
+  "duration_ms": 28,
+  "stdout_bytes": 4245,
+  "stderr_bytes": 0,
+  "stdout_truncated": false,
+  "stderr_truncated": false,
+  "stdout_path": "/home/jose/Imagens/Projeto Grau tecnico/tecnico/.gsd/exec/fea33249-5553-44ac-8edd-37919a49c21c.stdout",
+  "stderr_path": "/home/jose/Imagens/Projeto Grau tecnico/tecnico/.gsd/exec/fea33249-5553-44ac-8edd-37919a49c21c.stderr"
+}

@@ -1,0 +1,102 @@
+package com.grau.tecnico.user.service
+
+import com.grau.tecnico.user.dto.UserCreateRequest
+import com.grau.tecnico.user.dto.UserResponse
+import com.grau.tecnico.user.dto.UserUpdateRequest
+import com.grau.tecnico.user.dto.toResponse
+import com.grau.tecnico.user.entity.RoleEntity
+import com.grau.tecnico.user.entity.RoleName
+import com.grau.tecnico.user.entity.UserEntity
+import com.grau.tecnico.user.exception.InvalidUserRolesException
+import com.grau.tecnico.user.exception.UserEmailAlreadyExistsException
+import com.grau.tecnico.user.exception.UserNotFoundException
+import com.grau.tecnico.user.repository.RoleRepository
+import com.grau.tecnico.user.repository.UserRepository
+import com.grau.tecnico.user.usecase.UserManagementUseCase
+import java.util.UUID
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+@Service
+class UserService(
+	private val userRepository: UserRepository,
+	private val roleRepository: RoleRepository,
+	private val passwordEncoder: PasswordEncoder,
+) : UserManagementUseCase {
+
+	@Transactional(readOnly = true)
+	override fun listUsers(pageable: Pageable): Page<UserResponse> = userRepository.findAll(pageable).map { it.toResponse() }
+
+	@Transactional(readOnly = true)
+	override fun getUser(id: UUID): UserResponse = findUser(id).toResponse()
+
+	@Transactional
+	override fun createUser(request: UserCreateRequest): UserResponse {
+		val email = request.email.normalizedEmail()
+		if (userRepository.existsByEmailIgnoreCase(email)) {
+			throw UserEmailAlreadyExistsException()
+		}
+
+		val user = UserEntity(
+			id = UUID.randomUUID(),
+			name = request.name.trim(),
+			email = email,
+			passwordHash = passwordEncoder.encode(request.password) ?: error("Password encoder returned null"),
+			active = request.active,
+			roles = resolveRoles(request.roles).toMutableSet(),
+		)
+
+		return userRepository.save(user).toResponse()
+	}
+
+	@Transactional
+	override fun updateUser(id: UUID, request: UserUpdateRequest): UserResponse {
+		val user = findUser(id)
+		request.name?.trim()?.takeIf { it.isNotBlank() }?.let { user.name = it }
+
+		request.email?.normalizedEmail()?.let { email ->
+			if (userRepository.existsByEmailIgnoreCaseAndIdNot(email, id)) {
+				throw UserEmailAlreadyExistsException()
+			}
+			user.email = email
+		}
+
+		request.password?.let { user.passwordHash = passwordEncoder.encode(it) ?: error("Password encoder returned null") }
+		request.roles?.let { user.roles = resolveRoles(it).toMutableSet() }
+
+		return userRepository.save(user).toResponse()
+	}
+
+	@Transactional
+	override fun activateUser(id: UUID): UserResponse {
+		val user = findUser(id)
+		user.activate()
+		return userRepository.save(user).toResponse()
+	}
+
+	@Transactional
+	override fun deactivateUser(id: UUID): UserResponse {
+		val user = findUser(id)
+		user.deactivate()
+		return userRepository.save(user).toResponse()
+	}
+
+	private fun findUser(id: UUID): UserEntity = userRepository.findById(id).orElseThrow { UserNotFoundException() }
+
+	private fun resolveRoles(roleNames: Set<RoleName>): Set<RoleEntity> {
+		if (roleNames.isEmpty()) {
+			throw InvalidUserRolesException()
+		}
+
+		val roles = roleRepository.findByNameIn(roleNames).toSet()
+		if (roles.map { it.name }.toSet() != roleNames) {
+			throw InvalidUserRolesException()
+		}
+		return roles
+	}
+
+	private fun String.normalizedEmail(): String = trim().lowercase()
+}
