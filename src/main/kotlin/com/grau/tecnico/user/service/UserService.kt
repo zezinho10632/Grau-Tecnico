@@ -1,5 +1,6 @@
 package com.grau.tecnico.user.service
 
+import com.grau.tecnico.audit.service.AdminAuditService
 import com.grau.tecnico.user.dto.UserCreateRequest
 import com.grau.tecnico.user.dto.UserResponse
 import com.grau.tecnico.user.dto.UserUpdateRequest
@@ -7,6 +8,7 @@ import com.grau.tecnico.user.dto.toResponse
 import com.grau.tecnico.user.entity.RoleEntity
 import com.grau.tecnico.user.entity.RoleName
 import com.grau.tecnico.user.entity.UserEntity
+import com.grau.tecnico.user.exception.InvalidAdminUserRoleException
 import com.grau.tecnico.user.exception.InvalidUserRolesException
 import com.grau.tecnico.user.exception.UserEmailAlreadyExistsException
 import com.grau.tecnico.user.exception.UserNotFoundException
@@ -25,6 +27,7 @@ class UserService(
 	private val userRepository: UserRepository,
 	private val roleRepository: RoleRepository,
 	private val passwordEncoder: PasswordEncoder,
+	private val adminAuditService: AdminAuditService? = null,
 ) : UserManagementUseCase {
 
 	@Transactional(readOnly = true)
@@ -40,16 +43,24 @@ class UserService(
 			throw UserEmailAlreadyExistsException()
 		}
 
+		val roles = resolveAdminManagedRole(request.roles)
 		val user = UserEntity(
 			id = UUID.randomUUID(),
 			name = request.name.trim(),
 			email = email,
 			passwordHash = passwordEncoder.encode(request.password) ?: error("Password encoder returned null"),
 			active = request.active,
-			roles = resolveRoles(request.roles).toMutableSet(),
+			roles = roles.toMutableSet(),
 		)
 
-		return userRepository.save(user).toResponse()
+		val saved = userRepository.save(user)
+		adminAuditService?.record(
+			action = "user.create",
+			resourceType = "user",
+			resourceId = saved.id,
+			summary = "Created admin-managed user email=$email roles=${saved.roles.map { it.name }.sorted()}",
+		)
+		return saved.toResponse()
 	}
 
 	@Transactional
@@ -65,26 +76,54 @@ class UserService(
 		}
 
 		request.password?.let { user.passwordHash = passwordEncoder.encode(it) ?: error("Password encoder returned null") }
-		request.roles?.let { user.roles = resolveRoles(it).toMutableSet() }
+		request.roles?.let { user.roles = resolveAdminManagedRole(it).toMutableSet() }
 
-		return userRepository.save(user).toResponse()
+		val saved = userRepository.save(user)
+		adminAuditService?.record(
+			action = "user.update",
+			resourceType = "user",
+			resourceId = saved.id,
+			summary = "Updated admin-managed user email=${saved.email} roles=${saved.roles.map { it.name }.sorted()}",
+		)
+		return saved.toResponse()
 	}
 
 	@Transactional
 	override fun activateUser(id: UUID): UserResponse {
 		val user = findUser(id)
 		user.activate()
-		return userRepository.save(user).toResponse()
+		val saved = userRepository.save(user)
+		adminAuditService?.record(
+			action = "user.activate",
+			resourceType = "user",
+			resourceId = saved.id,
+			summary = "Activated user email=${saved.email}",
+		)
+		return saved.toResponse()
 	}
 
 	@Transactional
 	override fun deactivateUser(id: UUID): UserResponse {
 		val user = findUser(id)
 		user.deactivate()
-		return userRepository.save(user).toResponse()
+		val saved = userRepository.save(user)
+		adminAuditService?.record(
+			action = "user.deactivate",
+			resourceType = "user",
+			resourceId = saved.id,
+			summary = "Deactivated user email=${saved.email}",
+		)
+		return saved.toResponse()
 	}
 
 	private fun findUser(id: UUID): UserEntity = userRepository.findById(id).orElseThrow { UserNotFoundException() }
+
+	private fun resolveAdminManagedRole(roleNames: Set<RoleName>): Set<RoleEntity> {
+		if (roleNames.size != 1 || roleNames.any { it == RoleName.CLIENTE }) {
+			throw InvalidAdminUserRoleException()
+		}
+		return resolveRoles(roleNames)
+	}
 
 	private fun resolveRoles(roleNames: Set<RoleName>): Set<RoleEntity> {
 		if (roleNames.isEmpty()) {

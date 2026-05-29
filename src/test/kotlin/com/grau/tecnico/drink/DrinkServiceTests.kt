@@ -112,6 +112,17 @@ class DrinkServiceTests {
 	}
 
 	@Test
+	fun `deleting a drink removes the entity`() {
+		val drinkId = UUID.randomUUID()
+		val drink = drink(id = drinkId)
+		`when`(drinkRepository.findById(drinkId)).thenReturn(Optional.of(drink))
+
+		service.deleteDrink(drinkId)
+
+		verify(drinkRepository).delete(drink)
+	}
+
+	@Test
 	fun `activating a drink sets active state`() {
 		val drinkId = UUID.randomUUID()
 		val drink = drink(id = drinkId, active = false)
@@ -227,6 +238,29 @@ class DrinkServiceTests {
 	}
 
 	@Test
+	fun `catalog listing returns only repository catalog rows`() {
+		val row = drinkListRow()
+		`when`(drinkRepository.findCatalogRows(Pageable.unpaged())).thenReturn(PageImpl(listOf(row)))
+
+		val response = service.listCatalogDrinks(Pageable.unpaged()).content.single()
+
+		assertEquals(row.id, response.id)
+		assertEquals(row.name, response.name)
+		assertTrue(response.active)
+		assertTrue(response.category.active)
+	}
+
+	@Test
+	fun `catalog detail rejects unavailable drink`() {
+		val drinkId = UUID.randomUUID()
+		`when`(drinkRepository.findByIdAndActiveTrueAndCategoryActiveTrue(drinkId)).thenReturn(Optional.empty())
+
+		assertThrows<DrinkNotFoundException> {
+			service.getCatalogDrink(drinkId)
+		}
+	}
+
+	@Test
 	fun `controller delegates management endpoints`() {
 		val controllerUseCase = mock(DrinkManagementUseCase::class.java)
 		val controller = DrinkController(controllerUseCase)
@@ -248,6 +282,8 @@ class DrinkServiceTests {
 		assertEquals(response, controller.updateDrink(drinkId, updateRequest))
 		assertEquals(response, controller.activateDrink(drinkId))
 		assertEquals(response, controller.deactivateDrink(drinkId))
+		controller.deleteDrink(drinkId)
+		verify(controllerUseCase).deleteDrink(drinkId)
 	}
 
 	@Test
@@ -346,6 +382,19 @@ class DrinkServiceTests {
 
 		assertEquals("image/png", response.headers.contentType?.toString())
 		assertContentEquals(bytes, response.body)
+	}
+
+	@Test
+	fun `catalog controller delegates public list and detail`() {
+		val controllerUseCase = mock(DrinkManagementUseCase::class.java)
+		val controller = CatalogDrinkImageController(controllerUseCase)
+		val drinkId = UUID.randomUUID()
+		val response = drinkListRow(id = drinkId).toResponse()
+		`when`(controllerUseCase.listCatalogDrinks(Pageable.unpaged())).thenReturn(PageImpl(listOf(response)))
+		`when`(controllerUseCase.getCatalogDrink(drinkId)).thenReturn(response)
+
+		assertEquals(1, controller.listCatalogDrinks(Pageable.unpaged()).items.size)
+		assertEquals(response, controller.getCatalogDrink(drinkId))
 	}
 
 	private fun validCreateRequest(categoryId: UUID): DrinkCreateRequest = DrinkCreateRequest(

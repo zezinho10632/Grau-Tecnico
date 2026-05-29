@@ -1,6 +1,7 @@
 package com.grau.tecnico.drink.dto
 
 import com.grau.tecnico.drink.entity.DrinkEntity
+import com.grau.tecnico.drink.entity.DrinkImageEntity
 import jakarta.validation.constraints.DecimalMax
 import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.NotBlank
@@ -73,6 +74,17 @@ data class DrinkCategoryResponse(
 	val active: Boolean,
 )
 
+data class DrinkImageMetadataResponse(
+	val id: UUID,
+	val contentType: String,
+	val originalName: String?,
+	val sizeBytes: Long,
+	val sortOrder: Int,
+	val primary: Boolean,
+	val createdAt: Instant?,
+	val updatedAt: Instant?,
+)
+
 data class DrinkResponse(
 	val id: UUID,
 	val name: String,
@@ -86,6 +98,7 @@ data class DrinkResponse(
 	val imageContentType: String?,
 	val imageOriginalName: String?,
 	val imageSizeBytes: Long?,
+	val images: List<DrinkImageMetadataResponse> = emptyList(),
 	val createdAt: Instant?,
 	val updatedAt: Instant?,
 )
@@ -116,44 +129,66 @@ data class DrinkImageResponse(
 	val sizeBytes: Long,
 )
 
-fun DrinkEntity.toResponse(): DrinkResponse = DrinkResponse(
+fun DrinkImageEntity.toMetadataResponse(): DrinkImageMetadataResponse = DrinkImageMetadataResponse(
 	id = requireNotNull(id),
-	name = name,
-	description = description,
-	price = price,
-	category = DrinkCategoryResponse(
-		id = requireNotNull(category.id),
-		name = category.name,
-		active = category.active,
-	),
-	active = active,
-	volumeMl = volumeMl,
-	ingredients = ingredients,
-	alcoholContent = alcoholContent,
-	imageContentType = imageContentType,
-	imageOriginalName = imageOriginalName,
-	imageSizeBytes = imageSizeBytes,
+	contentType = imageContentType,
+	originalName = imageOriginalName,
+	sizeBytes = imageSizeBytes,
+	sortOrder = sortOrder,
+	primary = primaryImage,
 	createdAt = createdAt,
 	updatedAt = updatedAt,
 )
 
-fun DrinkListRow.toResponse(): DrinkResponse = DrinkResponse(
-	id = id,
-	name = name,
-	description = description,
-	price = price,
-	category = DrinkCategoryResponse(
-		id = categoryId,
-		name = categoryName,
-		active = categoryActive,
-	),
-	active = active,
-	volumeMl = volumeMl,
-	ingredients = ingredients,
-	alcoholContent = alcoholContent,
-	imageContentType = imageContentType,
-	imageOriginalName = imageOriginalName,
-	imageSizeBytes = imageSizeBytes,
-	createdAt = createdAt,
-	updatedAt = updatedAt,
-)
+private fun List<DrinkImageMetadataResponse>.primaryOrFirst(): DrinkImageMetadataResponse? =
+	firstOrNull { it.primary } ?: firstOrNull()
+
+fun DrinkEntity.toResponse(images: List<DrinkImageMetadataResponse> = emptyList()): DrinkResponse {
+	val primary = images.primaryOrFirst()
+	return DrinkResponse(
+		id = requireNotNull(id),
+		name = name,
+		description = description,
+		price = price,
+		category = DrinkCategoryResponse(
+			id = requireNotNull(category.id),
+			name = category.name,
+			active = category.active,
+		),
+		active = active,
+		volumeMl = volumeMl,
+		ingredients = ingredients,
+		alcoholContent = alcoholContent,
+		imageContentType = primary?.contentType ?: imageContentType,
+		imageOriginalName = primary?.originalName ?: imageOriginalName,
+		imageSizeBytes = primary?.sizeBytes ?: imageSizeBytes,
+		images = images,
+		createdAt = createdAt,
+		updatedAt = updatedAt,
+	)
+}
+
+fun DrinkListRow.toResponse(images: List<DrinkImageMetadataResponse> = emptyList()): DrinkResponse {
+	val primary = images.primaryOrFirst()
+	return DrinkResponse(
+		id = id,
+		name = name,
+		description = description,
+		price = price,
+		category = DrinkCategoryResponse(
+			id = categoryId,
+			name = categoryName,
+			active = categoryActive,
+		),
+		active = active,
+		volumeMl = volumeMl,
+		ingredients = ingredients,
+		alcoholContent = alcoholContent,
+		imageContentType = primary?.contentType ?: imageContentType,
+		imageOriginalName = primary?.originalName ?: imageOriginalName,
+		imageSizeBytes = primary?.sizeBytes ?: imageSizeBytes,
+		images = images,
+		createdAt = createdAt,
+		updatedAt = updatedAt,
+	)
+}

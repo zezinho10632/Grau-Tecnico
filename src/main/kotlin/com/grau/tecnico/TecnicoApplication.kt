@@ -6,8 +6,11 @@ import org.springframework.boot.runApplication
 
 @ConfigurationPropertiesScan
 @SpringBootApplication
-class TecnicoApplication
-
-fun main(args: Array<String>) {
-	runApplication<TecnicoApplication>(*args)
+class TecnicoApplication {
+	companion object {
+		@JvmStatic
+		fun main(args: Array<String>) {
+			runApplication<TecnicoApplication>(*args)
+		}
+	}
 }

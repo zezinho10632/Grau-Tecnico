@@ -33,12 +33,33 @@ interface DeactivateDrinkUseCase {
 	fun deactivateDrink(id: UUID): DrinkResponse
 }
 
+interface DeleteDrinkUseCase {
+	fun deleteDrink(id: UUID)
+}
+
 interface UploadDrinkImageUseCase {
 	fun uploadDrinkImage(id: UUID, image: MultipartFile?): DrinkResponse
 }
 
+interface AddDrinkImageUseCase {
+	fun addDrinkImage(id: UUID, image: MultipartFile?): DrinkResponse
+}
+
+interface DeleteDrinkImageUseCase {
+	fun deleteDrinkImage(id: UUID, imageId: UUID)
+}
+
 interface GetActiveDrinkImageUseCase {
 	fun getActiveDrinkImage(id: UUID): DrinkImageResponse
+	fun getActiveDrinkImage(id: UUID, imageId: UUID): DrinkImageResponse
+}
+
+interface ListCatalogDrinksUseCase {
+	fun listCatalogDrinks(pageable: Pageable): Page<DrinkResponse>
+}
+
+interface GetCatalogDrinkUseCase {
+	fun getCatalogDrink(id: UUID): DrinkResponse
 }
 
 interface DrinkManagementUseCase :
@@ -48,5 +69,10 @@ interface DrinkManagementUseCase :
 	UpdateDrinkUseCase,
 	ActivateDrinkUseCase,
 	DeactivateDrinkUseCase,
+	DeleteDrinkUseCase,
 	UploadDrinkImageUseCase,
-	GetActiveDrinkImageUseCase
+	AddDrinkImageUseCase,
+	DeleteDrinkImageUseCase,
+	GetActiveDrinkImageUseCase,
+	ListCatalogDrinksUseCase,
+	GetCatalogDrinkUseCase

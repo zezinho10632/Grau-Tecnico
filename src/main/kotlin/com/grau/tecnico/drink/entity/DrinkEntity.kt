@@ -8,11 +8,12 @@ import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
-import jakarta.persistence.Lob
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import java.math.BigDecimal
 import java.util.UUID
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 
 @Entity
 @Table(name = "drinks")
@@ -46,8 +47,8 @@ class DrinkEntity(
 	@Column(name = "alcohol_content", nullable = false, precision = 5, scale = 2)
 	var alcoholContent: BigDecimal = BigDecimal.ZERO,
 
-	@Lob
 	@Basic(fetch = FetchType.LAZY)
+	@JdbcTypeCode(SqlTypes.BINARY)
 	@Column(name = "image_bytes")
 	var imageBytes: ByteArray? = null,
 

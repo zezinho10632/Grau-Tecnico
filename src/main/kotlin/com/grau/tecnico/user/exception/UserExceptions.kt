@@ -15,8 +15,16 @@ class UserEmailAlreadyExistsException : ConflictException(
 	message = "User email already exists",
 )
 
-class InvalidUserRolesException : DomainException(
+open class InvalidUserRolesException(
+	message: String = "One or more roles are invalid",
+	code: String = "invalid_user_roles",
+) : DomainException(
 	status = HttpStatus.UNPROCESSABLE_ENTITY,
-	code = "invalid_user_roles",
-	message = "One or more roles are invalid",
+	code = code,
+	message = message,
+)
+
+class InvalidAdminUserRoleException : InvalidUserRolesException(
+	message = "Admin-managed users must have exactly one internal role: ADMIN or EDITOR_DE_CATALOGO",
+	code = "admin_user_role_must_be_single_internal",
 )

@@ -36,6 +36,34 @@ interface DrinkRepository : JpaRepository<DrinkEntity, UUID> {
 			)
 			from DrinkEntity d
 			join d.category c
+			where d.active = true and c.active = true
+		""",
+		countQuery = "select count(d) from DrinkEntity d join d.category c where d.active = true and c.active = true",
+	)
+	fun findCatalogRows(pageable: Pageable): Page<DrinkListRow>
+
+	@Query(
+		value = """
+			select new com.grau.tecnico.drink.dto.DrinkListRow(
+				d.id,
+				d.name,
+				d.description,
+				d.price,
+				c.id,
+				c.name,
+				c.active,
+				d.active,
+				d.volumeMl,
+				d.ingredients,
+				d.alcoholContent,
+				d.imageContentType,
+				d.imageOriginalName,
+				d.imageSizeBytes,
+				d.createdAt,
+				d.updatedAt
+			)
+			from DrinkEntity d
+			join d.category c
 		""",
 		countQuery = "select count(d) from DrinkEntity d",
 	)

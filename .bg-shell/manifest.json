@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "id": "5954ee9a",
+    "label": "spring-boot-api-8081-no-compose",
+    "command": "SPRING_DOCKER_COMPOSE_ENABLED=false SERVER_PORT=8081 ./gradlew bootRun",
+    "cwd": "/home/jose/Imagens/Projeto Grau tecnico/tecnico",
+    "ownerSessionFile": "/home/jose/.gsd/sessions/--home-jose-Imagens-Projeto Grau tecnico-tecnico--/2026-05-27T18-46-57-464Z_8ee9aa8e-d08c-4d1c-8449-64078b015493.jsonl",
+    "persistAcrossSessions": false,
+    "startedAt": 1779907729872,
+    "processType": "server",
+    "group": "tecnico-api",
+    "readyPattern": null,
+    "readyPort": 8081,
+    "pid": 50899
+  }
+]

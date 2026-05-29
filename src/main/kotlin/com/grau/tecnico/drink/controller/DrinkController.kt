@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -55,11 +56,29 @@ class DrinkController(
 	@PatchMapping("/{id}/deactivate")
 	fun deactivateDrink(@PathVariable id: UUID): DrinkResponse = drinkUseCase.deactivateDrink(id)
 
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	fun deleteDrink(@PathVariable id: UUID) = drinkUseCase.deleteDrink(id)
+
 	@PutMapping("/{id}/image", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
 	fun uploadDrinkImage(
 		@PathVariable id: UUID,
 		@RequestPart("image", required = false) image: MultipartFile?,
 	): DrinkResponse = drinkUseCase.uploadDrinkImage(id, image)
+
+	@PostMapping("/{id}/images", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
+	@ResponseStatus(HttpStatus.CREATED)
+	fun addDrinkImage(
+		@PathVariable id: UUID,
+		@RequestPart("image", required = false) image: MultipartFile?,
+	): DrinkResponse = drinkUseCase.addDrinkImage(id, image)
+
+	@DeleteMapping("/{id}/images/{imageId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	fun deleteDrinkImage(
+		@PathVariable id: UUID,
+		@PathVariable imageId: UUID,
+	) = drinkUseCase.deleteDrinkImage(id, imageId)
 }
 
 @RestController
@@ -68,9 +87,28 @@ class CatalogDrinkImageController(
 	private val drinkUseCase: DrinkManagementUseCase,
 ) {
 
+	@GetMapping
+	fun listCatalogDrinks(@PageableDefault(size = 50) pageable: Pageable): PaginatedResponse<DrinkResponse> =
+		PaginatedResponse.from(drinkUseCase.listCatalogDrinks(pageable))
+
+	@GetMapping("/{id}")
+	fun getCatalogDrink(@PathVariable id: UUID): DrinkResponse = drinkUseCase.getCatalogDrink(id)
+
 	@GetMapping("/{id}/image")
 	fun getDrinkImage(@PathVariable id: UUID): ResponseEntity<ByteArray> {
 		val image = drinkUseCase.getActiveDrinkImage(id)
+		return ResponseEntity.ok()
+			.contentType(MediaType.parseMediaType(image.contentType))
+			.contentLength(image.sizeBytes)
+			.body(image.bytes)
+	}
+
+	@GetMapping("/{id}/images/{imageId}")
+	fun getDrinkImage(
+		@PathVariable id: UUID,
+		@PathVariable imageId: UUID,
+	): ResponseEntity<ByteArray> {
+		val image = drinkUseCase.getActiveDrinkImage(id, imageId)
 		return ResponseEntity.ok()
 			.contentType(MediaType.parseMediaType(image.contentType))
 			.contentLength(image.sizeBytes)

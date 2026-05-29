@@ -1,5 +1,6 @@
 package com.grau.tecnico.category.service
 
+import com.grau.tecnico.audit.service.AdminAuditService
 import com.grau.tecnico.category.dto.CategoryCreateRequest
 import com.grau.tecnico.category.dto.CategoryResponse
 import com.grau.tecnico.category.dto.CategoryUpdateRequest
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class CategoryService(
 	private val categoryRepository: CategoryRepository,
+	private val adminAuditService: AdminAuditService? = null,
 ) : CategoryManagementUseCase {
 
 	private val logger = LoggerFactory.getLogger(CategoryService::class.java)
@@ -45,6 +47,12 @@ class CategoryService(
 		)
 
 		val saved = categoryRepository.save(category)
+		adminAuditService?.record(
+			action = "category.create",
+			resourceType = "category",
+			resourceId = saved.id,
+			summary = "Created category name=${saved.name}",
+		)
 		logger.info("category action=create status=success resourceType=category resourceId={}", saved.id)
 		return saved.toResponse()
 	}
@@ -66,6 +74,12 @@ class CategoryService(
 		}
 
 		val saved = categoryRepository.save(category)
+		adminAuditService?.record(
+			action = "category.update",
+			resourceType = "category",
+			resourceId = saved.id,
+			summary = "Updated category name=${saved.name}",
+		)
 		logger.info("category action=update status=success resourceType=category resourceId={}", saved.id)
 		return saved.toResponse()
 	}
@@ -75,6 +89,12 @@ class CategoryService(
 		val category = findCategory(id)
 		category.activate()
 		val saved = categoryRepository.save(category)
+		adminAuditService?.record(
+			action = "category.activate",
+			resourceType = "category",
+			resourceId = saved.id,
+			summary = "Activated category name=${saved.name}",
+		)
 		logger.info("category action=activate status=success resourceType=category resourceId={}", saved.id)
 		return saved.toResponse()
 	}
@@ -84,6 +104,12 @@ class CategoryService(
 		val category = findCategory(id)
 		category.deactivate()
 		val saved = categoryRepository.save(category)
+		adminAuditService?.record(
+			action = "category.deactivate",
+			resourceType = "category",
+			resourceId = saved.id,
+			summary = "Deactivated category name=${saved.name}",
+		)
 		logger.info("category action=deactivate status=success resourceType=category resourceId={}", saved.id)
 		return saved.toResponse()
 	}
